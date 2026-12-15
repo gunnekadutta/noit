@@ -1,0 +1,13 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const html=fs.readFileSync('outputs/index.html','utf8'),start=html.indexOf('    const consumerStudies='),end=html.indexOf('\n    function updateScore()',start);
+assert(start>=0&&end>start);const c={URL,normalize:s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ')};vm.createContext(c);vm.runInContext(html.slice(start,end),c);
+const rate=(product,type)=>{c.product=product;return vm.runInContext(`calculateSkinSignal(product,'${type}')`,c)};
+assert.equal(rate({ingredientText:'Water, Glycerin, Salicylic Acid'},'oily').score,8.5);
+assert.equal(rate({ingredientText:'Water, Glycerin, Salicylic Acid'},'sensitive').score,6.5);
+assert.equal(rate({ingredientText:'Water, Xanthan Gum'},'dry'),null);
+const index=require('../outputs/catalogue-index.json');const record=index.products.find(p=>p[0]==='8809447251363');assert(record);const cream={ingredientText:record[3],source:'https://world.openbeautyfacts.org/product/8809447251363'};
+assert.equal(rate(cream,'combination').score,8.5);assert.equal(rate(cream,'dry').score,9);assert(!rate(cream,'dry').parts.some(x=>x.includes('study')));
+const serum={ingredientText:'Water, Glycerin',source:'https://beminimalist.co/products/vitamin-c-e-ferulic-16'};assert.equal(rate(serum,'dry').score,8.5);assert(rate(serum,'dry').parts.some(x=>x.includes('study')));
+serum.source='https://example.com/';assert.equal(rate(serum,'dry').score,8);
+console.log('Skin-type scores and study evidence passed.');
+

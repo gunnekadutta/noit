@@ -9,5 +9,8 @@ const index=require('../outputs/catalogue-index.json');const record=index.produc
 assert.equal(rate(cream,'combination').score,8.5);assert.equal(rate(cream,'dry').score,9);assert(!rate(cream,'dry').parts.some(x=>x.includes('study')));
 const serum={ingredientText:'Water, Glycerin',source:'https://beminimalist.co/products/vitamin-c-e-ferulic-16'};assert.equal(rate(serum,'dry').score,8.5);assert(rate(serum,'dry').parts.some(x=>x.includes('study')));
 serum.source='https://example.com/';assert.equal(rate(serum,'dry').score,8);
+assert.equal(rate({id:'obf-8904391103970',ingredientText:'Water, Glycerin, Salicylic Acid'},'oily'),null,'official notice prevents a misleading score');
+assert.equal(rate({id:'obf-8904391103994',ingredientText:'Water, Glycerin'},'dry'),null,'the other barcode in the notice is also covered');
+assert.equal(rate({id:'obf-8904391103971',ingredientText:'Water, Glycerin'},'dry').score,8,'a different barcode is not flagged');
 console.log('Skin-type scores and study evidence passed.');
 

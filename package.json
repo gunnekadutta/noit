@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.cjs", "test": "node tests/backend.cjs && node tests/score.cjs && node tests/paste-checker.cjs" }
+  "scripts": { "start": "node server.cjs", "test": "node tests/backend.cjs && node tests/score.cjs && node tests/paste-checker.cjs && node tests/guide-answers.cjs" }
 }
 

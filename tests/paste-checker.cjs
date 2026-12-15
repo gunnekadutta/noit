@@ -9,6 +9,7 @@ form.listeners.submit({preventDefault(){}});assert.equal(get('ingredient-error')
 get('paste-product-type').value='cleanser';pasteRadios[0].listeners.change();form.listeners.submit({preventDefault(){}});
 assert.equal(get('ingredient-results').hidden,false);assert.equal(get('paste-score').textContent,'7.5/10');assert.equal(get('paste-details').open,false);assert(get('paste-score-label').textContent.includes('Face wash / cleanser'));
 assert(get('paste-concern-tags').children.some(x=>x.textContent==='Hydration'));assert(get('paste-concern-tags').children.some(x=>x.textContent==='Pore care'));assert(get('ingredient-result-summary').textContent.includes('not yet recognised'));
+assert(get('paste-concern-tags').children.some(x=>x.textContent==='Acne care'),'salicylic acid should show acne care');
 pasteRadios[3].listeners.change();assert.equal(get('paste-score').textContent,'6.5/10','changing skin type updates the score');get('paste-product-type').value='sunscreen';get('paste-product-type').listeners.change();assert(get('paste-score-note').textContent.includes('does not measure SPF'));
 get('clear-ingredients').listeners.click();assert.equal(get('ingredient-results').hidden,true);
 const resultSection=html.split('<article class="result" id="product-result"')[1].split('</article>')[0];assert(!resultSection.includes('id="score-reason"'),'score calculation is not shown on product results');assert(html.indexOf('id="score-reason"')>html.indexOf('id="faq"'),'score calculation is in Questions');
@@ -18,5 +19,10 @@ vm.runInContext("skinType='dry'; showProduct(noticeProduct)",c);
 assert.equal(get('safety-notice').hidden,false);assert.equal(get('product-concerns').hidden,true);assert.equal(get('product-score').textContent,'—');assert.equal(get('score-label').textContent,'Safety notice · not rated');
 c.noticeProduct.id='obf-8904391103971';vm.runInContext('showProduct(noticeProduct)',c);
 assert.equal(get('safety-notice').hidden,true);assert.equal(get('product-concerns').hidden,false);assert.equal(get('product-score').textContent,'8.0');
+c.noticeProduct.official=true;c.noticeProduct.status='Brand ingredient list · not independently verified';vm.runInContext('showProduct(noticeProduct)',c);
+assert.equal(get('flag-count').textContent,'Brand-sourced ingredients');assert.equal(get('formula-status').textContent,'Formula not independently verified');assert(get('testing-summary').textContent.includes('not added testing details'));assert(get('testing-context').textContent.includes('selected ingredients'));
+c.teaText='Water, Melaleuca Alternifolia (Tea Tree) Leaf Oil';vm.runInContext("renderConcerns(teaText,'paste-concern-tags','paste-concern-note')",c);
+assert(get('paste-concern-tags').children.some(x=>x.textContent==='Acne care'),'tea tree label variant should show acne care');assert(get('paste-concern-note').textContent.includes('evidence')||get('paste-concern-note').textContent.includes('Evidence'));
+c.teaText='Water, Glycerin';vm.runInContext("renderConcerns(teaText,'paste-concern-tags','paste-concern-note')",c);assert(!get('paste-concern-tags').children.some(x=>x.textContent==='Acne care'),'unrelated products should not be tagged for acne care');
 console.log('Official notice is visible only for the identified barcodes.');
 

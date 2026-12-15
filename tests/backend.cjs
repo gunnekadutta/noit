@@ -6,6 +6,8 @@ async function request(method,url,body,headers={}){const req=Readable.from(body?
   const result=checkIngredients('Water / Aqua / Eau, Potassium Myristate, Glycerin, Sodium Hyaluronate, Phenoxyethanol, Mystery ingredient');
   for(const name of ['Glycerin','Hyaluronic acid / sodium hyaluronate','Potassium fatty acid salts','Phenoxyethanol'])assert(result.findings.some(x=>x.name===name),name);
   assert(result.unrecognised.includes('Mystery ingredient'));
+  const acne=checkIngredients('Aqua, Salicylic Acid, Melaleuca Alternifolia (Tea Tree) Leaf Oil, Benzoyl Peroxide');
+  for(const name of ['Salicylic acid','Tea tree oil','Benzoyl peroxide'])assert(acne.findings.some(x=>x.name===name),name);
   assert.equal(JSON.parse((await request('GET','/api/health')).body).ok,true);
   const checked=await request('POST','/api/ingredients/check',{text:'Glycerin, Sodium Hyaluronate'});assert.equal(checked.status,200);assert.equal(JSON.parse(checked.body).findings.length,2);
   assert.equal((await request('POST','/api/ingredients/check',{text:''})).status,400);

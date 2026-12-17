@@ -11,7 +11,7 @@ Live site: [noit-backend-1opo.onrender.com](https://noit-backend-1opo.onrender.c
 - Explore an ingredient guide and request a research-based explanation of an ingredient. The backend searches PubMed and, when a model key is configured, uses retrieved abstracts to generate an answer with links to the papers.
 - Save a skin profile and ingredients to avoid in the browser. Noit can check these preferences against the available label.
 
-The product score is a **hand-built, experimental heuristic**, not a trained machine-learning model. It uses a small number of label signals and skin-type rules; it is not a measure of product safety or proven effectiveness. The research lookup does not change the score. Noit is educational and does not diagnose skin conditions or allergies. Check the ingredient list on your own packaging.
+The product score is a **hand-built, experimental heuristic**, not a trained machine-learning model. It needs at least two recognised types of skin-related ingredient signals to give a score; fragrance can adjust a score but does not count toward that minimum. These thresholds are design choices, not clinical validation. It uses a small number of label signals and skin-type rules; it is not a measure of product safety or proven effectiveness. The research lookup does not change the score. Noit is educational and does not diagnose skin conditions or allergies. Check the ingredient list on your own packaging.
 
 ## How the research lookup works
 

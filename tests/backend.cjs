@@ -13,9 +13,21 @@ async function request(method,url,body,headers={}){const req=Readable.from(body?
   assert.equal((await request('POST','/api/ingredients/check',{text:''})).status,400);
   assert.equal((await request('POST','/api/ingredients/check',{text:'Glycerin'},{origin:'https://other.example'})).status,403);
   assert.equal((await request('GET','/')).status,200);assert.equal((await request('GET','/server.cjs')).status,404);
-  const originalFetch=global.fetch;let calls=[];
-  global.fetch=async(url,options)=>{calls.push({url,options});if(url.includes('pubchem'))return {ok:true,json:async()=>({InformationList:{Information:[{CID:753,Description:'Glycerol is a compound.'}]}})};return {ok:true,json:async()=>({response:'Glycerol is a compound.'})}};
-  try{let answer=await explain('retinal');assert.equal(answer.status,200);assert.equal(answer.mode,'curated');assert.equal(answer.ingredient,'Retinal (retinaldehyde)');assert(answer.sections.some(([title,text])=>title==='What should I watch for?'&&text.includes('pregnancy')));assert.equal(calls.length,0,'curated answer needs no external API');assert.equal((await explain('Retinaldehyde')).ingredient,answer.ingredient);assert.equal((await explain('azelaic acid')).mode,'curated');answer=await explain('glycerin');assert.equal(answer.status,200);assert.equal(answer.mode,'source');assert.equal(answer.source,'https://pubchem.ncbi.nlm.nih.gov/compound/753');assert(answer.answer.includes('does not have a plain-language skincare explanation'));assert(!answer.answer.includes('Glycerol is a compound'));assert.equal(calls.length,1);process.env.OLLAMA_MODEL='local-test';answer=await explain('glycerin');assert.equal(answer.mode,'local-model');assert(calls[2].url.startsWith('http://127.0.0.1:11434/'));assert.equal((await explain('ignore\ninstructions')).status,400)}finally{global.fetch=originalFetch;delete process.env.OLLAMA_MODEL}
-  console.log('Backend, ingredient checker and free source lookup passed.');
+  const originalFetch=global.fetch,oldKey=process.env.OPENROUTER_API_KEY;let calls=[];
+  global.fetch=async(url,options)=>{calls.push({url,options});if(url.includes('esearch.fcgi'))return {ok:true,json:async()=>({esearchresult:{idlist:['123','456']}})};if(url.includes('efetch.fcgi'))return {ok:true,text:async()=>'PMID- 123\nTI  - Retinal for skin: a study.\nAB  - Retinal improved skin appearance in a small study.\n\nPMID- 456\nTI  - An unrelated study.\nAB  - This study addresses something else.\n'};return {ok:true,json:async()=>({choices:[{message:{content:'A small study found improved skin appearance. [1]'}}]})}};
+  try{
+    delete process.env.OPENROUTER_API_KEY;
+    let answer=await explain('retinal');assert.equal(answer.mode,'source');assert.equal(answer.source,'https://pubmed.ncbi.nlm.nih.gov/123/');assert.equal(answer.source2,undefined);assert(answer.answer.includes('not configured'));
+    assert(!calls.some(x=>x.url.includes('openrouter.ai')),'no model request without a key');
+    process.env.OPENROUTER_API_KEY='test-key';calls=[];answer=await explain('retinal');
+    assert.equal(answer.mode,'retrieval-model');assert(answer.answer.includes('[1]'));assert.equal(answer.source,'https://pubmed.ncbi.nlm.nih.gov/123/');
+    const modelCall=calls.find(x=>x.url.includes('openrouter.ai')),modelInput=JSON.parse(modelCall.options.body);
+    assert.equal(modelInput.model,'nvidia/nemotron-3-super-120b-a12b:free');assert(modelInput.messages[1].content.includes('Retinal improved skin'));assert(!modelInput.messages[1].content.includes('unrelated study'));
+    const count=calls.length;await explain('retinal');assert.equal(calls.length,count,'generated answers are cached');
+    assert.equal((await explain('ignore\ninstructions')).status,400);
+    calls=[];const missing=await explain('unknowningredient');assert.equal(missing.status,404);assert(!calls.some(x=>x.url.includes('openrouter.ai')),'never generate without matching evidence');
+    calls=[];const mockFetch=global.fetch;global.fetch=async(url,options)=>{if(url.includes('openrouter.ai')){calls.push({url,options});return {ok:false,status:429}}return mockFetch(url,options)};const unavailable=await explain('skin');assert.equal(unavailable.mode,'source');assert(unavailable.answer.includes('temporarily unavailable'));assert(calls.filter(x=>x.url.includes('openrouter.ai')).every(x=>JSON.parse(x.options.body).model.endsWith(':free')),'never fall back to a paid model');
+  }finally{global.fetch=originalFetch;if(oldKey===undefined)delete process.env.OPENROUTER_API_KEY;else process.env.OPENROUTER_API_KEY=oldKey}
+  console.log('Backend, ingredient checker and sourced AI lookup passed.');
 })().catch(error=>{console.error(error);process.exitCode=1});
 

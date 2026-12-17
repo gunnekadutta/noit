@@ -14,11 +14,11 @@ pasteRadios[3].listeners.change();assert.equal(get('paste-score').textContent,'6
 get('clear-ingredients').listeners.click();assert.equal(get('ingredient-results').hidden,true);
 const resultSection=html.split('<article class="result" id="product-result"')[1].split('</article>')[0];assert(!resultSection.includes('id="score-reason"'),'score calculation is not shown on product results');assert(html.indexOf('id="score-reason"')>html.indexOf('id="faq"'),'score calculation is in Questions');
 console.log('Pasted-label choices, score, collapsed notes and concerns passed.');
-c.noticeProduct={id:'obf-8904391103970',name:'Earth Rhythm Sunscreen Spray',type:'Sunscreen',status:'Community data',flags:[],note:'Product label',alt:'',ingredients:['glycerin'],ingredientText:'Water, Glycerin'};
+c.noticeProduct={id:'obf-8904391103970',name:'Earth Rhythm Sunscreen Spray',type:'Sunscreen',status:'Community data',flags:[],note:'Product label',alt:'',ingredients:['glycerin'],ingredientText:'Water, Glycerin, Ceramide NP, Cholesterol'};
 vm.runInContext("skinType='dry'; showProduct(noticeProduct)",c);
 assert.equal(get('safety-notice').hidden,false);assert.equal(get('product-concerns').hidden,true);assert.equal(get('product-score').textContent,'—');assert.equal(get('score-label').textContent,'Safety notice · not rated');
 c.noticeProduct.id='obf-8904391103971';vm.runInContext('showProduct(noticeProduct)',c);
-assert.equal(get('safety-notice').hidden,true);assert.equal(get('product-concerns').hidden,false);assert.equal(get('product-score').textContent,'8.0');
+assert.equal(get('safety-notice').hidden,true);assert.equal(get('product-concerns').hidden,false);assert.equal(get('product-score').textContent,'9.0');
 c.noticeProduct.official=true;c.noticeProduct.status='Brand ingredient list · not independently verified';vm.runInContext('showProduct(noticeProduct)',c);
 assert.equal(get('flag-count').textContent,'Brand-sourced ingredients');assert.equal(get('formula-status').textContent,'Formula not independently verified');assert(get('testing-summary').textContent.includes('not added testing details'));assert(get('testing-context').textContent.includes('selected ingredients'));
 c.teaText='Water, Melaleuca Alternifolia (Tea Tree) Leaf Oil';vm.runInContext("renderConcerns(teaText,'paste-concern-tags','paste-concern-note')",c);

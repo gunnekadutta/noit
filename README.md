@@ -1,232 +1,63 @@
-# Noit: skincare ingredient intelligence
+# Noit
 
-> **Know what’s in it.** A source aware skincare product checker that turns an ingredient list into clear context, personal preferences, and confident product comparisons.
+**Know what’s in it.** Noit is an early-stage skincare product and ingredient checker. It helps people explore product labels, read ingredient notes and see an experimental score for a selected skin type.
 
-**Project status:** early interactive prototype  
-**Current interface:** static responsive web page  
-**Current product data:** fictional samples only  
-**Medical use:** Noit is educational software and does not diagnose allergies, skin conditions, or safety.
+Live site: [noit-backend-1opo.onrender.com](https://noit-backend-1opo.onrender.com/)
 
----
+## What it does
 
-## Why Noit
+- Search a skincare catalogue by product name or ingredient. Records include community-contributed [Open Beauty Facts](https://world.openbeautyfacts.org/) data and a selection of brand-sourced ingredient lists. Records can be incomplete, out of date or different from the product in your country.
+- Paste an ingredient list, select a product type and skin type, and view the experimental score and recognised ingredient signals.
+- Explore an ingredient guide and request a research-based explanation of an ingredient. The backend searches PubMed and, when a model key is configured, uses retrieved abstracts to generate an answer with links to the papers.
+- Save a skin profile and ingredients to avoid in the browser. Noit can check these preferences against the available label.
 
-Skincare labels can contain dozens of unfamiliar ingredients, while most existing tools reduce a product to a single universal score. That hides the context people actually need:
+The product score is a **hand-built, experimental heuristic**, not a trained machine-learning model. It uses a small number of label signals and skin-type rules; it is not a measure of product safety or proven effectiveness. The research lookup does not change the score. Noit is educational and does not diagnose skin conditions or allergies. Check the ingredient list on your own packaging.
 
-- What does this ingredient do in the formula?
-- Why has it been flagged?
-- Does the concern apply to my own sensitivity or preference?
-- Which source supports the explanation?
-- Has the formula changed since the last time I bought it?
+## How the research lookup works
 
-Noit is being designed to make those answers visible. It will explain the formula, show uncertainty when information is incomplete, and leave the choice with the shopper.
+```text
+Selected ingredient → PubMed search → matching abstracts
+                                          ↓
+                           free model + source passages
+                                          ↓
+                    generated explanation + PubMed links
+```
 
----
+The lookup searches by ingredient name and skin-related terms. If it finds no matching abstracts, it says so rather than generating an unsupported explanation. AI output may still be wrong, and studies on an ingredient do not automatically establish how a finished product will perform.
 
-## What the current prototype does
+Noit uses the open-weight **Nemotron 3 Super free variant** through OpenRouter. The application requests only that free variant and does not fall back to a paid model. Free usage is rate-limited and availability may change. Without an API key, Noit can show matching research links but cannot produce an AI explanation.
 
-The current landing page is a functional front end concept. It uses three fictional skincare products to demonstrate the product experience.
+The selected ingredient name goes to NCBI; when the model is enabled, the selected name and retrieved abstracts also go to OpenRouter and its model provider. The full pasted list and skin profile are not sent to the model. Pasted lists are processed in memory; hosting providers may retain operational logs.
 
-| Feature | Current behaviour |
-| --- | --- |
-| Product search | Searches three fictional products by name or sample ingredient |
-| Ingredient notes | Shows a concise note explaining a possible concern |
-| Product score | Shows a sample score out of 10 with clear limitations |
-| Alternative | Shows a fictional alternative with its own sample score |
-| Comparison | Lets visitors compare any two sample formulas |
-| Responsive layout | Uses a desktop sidebar and compact mobile navigation |
+## Run locally
 
-Open outputs/index.html in a browser to explore the prototype.
+Requires Node.js 20 or newer.
 
----
+```sh
+npm start
+```
 
-## Product vision
+Open `http://localhost:3000`. The server serves the frontend and APIs. The research lookup needs network access; a model API key is optional.
 
-Noit will be a product recognition and ingredient intelligence service.
+To enable AI answers, create an [OpenRouter](https://openrouter.ai/) account on its Free plan, review the [free model’s terms](https://openrouter.ai/nvidia/nemotron-3-super-120b-a12b:free), and set `OPENROUTER_API_KEY` as a server environment variable before starting Noit. On Render, add it in the web service’s Environment settings. Keep the key out of GitHub and chat.
 
-### Main product flow
+The code selects a free model only; the account's billing settings remain under the account owner's control. Free-tier request limits apply. See [BACKEND.md](BACKEND.md) for details.
 
-~~~text
-Search, barcode scan, or label photo
-        ↓
-Find a verified product and formula version
-        ↓
-Normalize the ingredient list into INCI entities
-        ↓
-Apply published rules and the user’s preferences
-        ↓
-Show source linked explanations, comparison, and uncertainty
-~~~
+## Tests
 
-### Planned capabilities
+```sh
+npm test
+```
 
-1. **Product search**  
-   Find products by brand, name, product type, market, and barcode.
+The tests cover the checker, score, research lookup and interface. External research and model calls are mocked; live model responses require a configured key and separate verification.
 
-2. **Ingredient list analysis**  
-   Paste an INCI list or scan a package label when the product is not yet in the catalog.
+## Project files
 
-3. **Personal preferences**  
-   Let shoppers save ingredients they prefer, avoid, or know they are sensitive to.
+- `outputs/index.html` — interface and client-side checker.
+- `server.cjs` — HTTP server, PubMed retrieval and model integration.
+- `ingredient-data.cjs` — curated rules for the existing ingredient checker.
+- `outputs/catalogue-index.json` and `outputs/brand-products.json` — bundled catalogue data.
+- `tests/` — automated checks.
 
-4. **Product comparison**  
-   Compare formula versions, ingredient notes, and user specific matches side by side.
+Open Beauty Facts product data is contributed by its community and is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/); product images have separate attribution and licence requirements.
 
-5. **Formula history**  
-   Preserve regional and reformulated versions rather than treating a product name as one permanent formula.
-
-6. **Mobile companion**  
-   Add barcode scanning, label photography, saved products, and in store comparison once the product database and API are reliable.
-
----
-
-## How product recognition will work
-
-Noit will use structured data retrieval before any AI explanation.
-
-| Input | Recognition path |
-| --- | --- |
-| Product name | Match brand, product name, variant, market, and formula version against the catalog |
-| Barcode | Resolve GTIN or UPC in Noit’s catalog, then use a verified secondary source only as a fallback |
-| Label photo | Use OCR to extract the ingredient section, normalize INCI names, and analyze the list even if the exact product is unknown |
-| Pasted ingredients | Parse the raw INCI string, map aliases to known ingredients, then apply evidence rules |
-
-Each real product record should include its barcode, market, source link or label photo, raw ingredient list, normalized ingredients, formula version, last verified date, and confidence level.
-
-AI will help interpret known data and write plain language summaries. It must not invent product formulas, citations, confidence, or medical safety claims.
-
----
-
-## Safety and scoring principles
-
-Noit should not call an ingredient universally good, bad, safe, or harmful without context.
-
-- A flag means “worth reviewing for this reason,” not “unsafe for everyone.”
-- Every ingredient note should cite its evidence source or state that evidence is limited.
-- Scores should explain their inputs and limits.
-- Unknown concentration, market, or formula version should reduce confidence instead of producing a definitive answer.
-- Users with a reaction or known allergy should be directed to a qualified health professional.
-
-The EU [CosIng database](https://single-market-economy.ec.europa.eu/sectors/cosmetics/cosmetic-ingredient-database_en) is a useful ingredient reference, but it is informational and does not itself determine legal status. General consumer guidance can also reference the [FDA overview of cosmetic allergens](https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics) and the [American Academy of Dermatology guide to testing skin care products](https://www.aad.org/public/everyday-care/skin-care-secrets/prevent-skin-problems/test-skin-care-products).
-
----
-
-## Proposed product architecture
-
-~~~text
-Responsive web app / future mobile app
-                ↓
-             Noit API
-                ↓
-Product catalog · Formula versions · Ingredient evidence · User preferences
-                ↓
-Verified labels, brand sources, and curated regulatory or scientific references
-~~~
-
-### Core data records
-
-| Record | Purpose |
-| --- | --- |
-| Product | Brand, name, category, barcode, and market |
-| Formula version | Raw INCI list, effective date, label image, source, and verification date |
-| Ingredient | INCI name, aliases, function, evidence notes, and citations |
-| Rule | The condition that produces a note, target audience, severity, and confidence |
-| User preference | Ingredients a user wants to avoid, prefer, or monitor |
-
----
-
-## Technology
-
-### Current prototype
-
-| Layer | Technology |
-| --- | --- |
-| Front end | Semantic HTML, CSS, and vanilla JavaScript |
-| Typography | Manrope via Google Fonts |
-| Product data | Three fictional in browser sample records |
-| Hosting | Not deployed |
-
-### Proposed production direction
-
-| Layer | Recommended responsibility |
-| --- | --- |
-| Responsive web | Product search, ingredient analysis, comparison, account preferences |
-| API | Product retrieval, formula versioning, ingredient normalization, scoring rules |
-| Database | Product catalog, formulas, evidence, citations, user settings |
-| AI | OCR assistance, alias matching, and sourced plain language explanations |
-| Mobile app | Barcode scan, camera capture, saved products, in store comparison |
-
-The production framework, database, hosting provider, and AI provider have not been selected. This avoids locking the project to a stack before validating the product catalog and scoring methodology.
-
----
-
-## Local setup
-
-### Prerequisites
-
-- Git
-- A modern browser
-- Visual Studio Code, optional
-
-### Open the prototype
-
-1. Clone the repository after a remote Git host has been connected.
-
-~~~powershell
-git clone <your-repository-url>
-cd use-the-landing-page-design-skill
-~~~
-
-2. Open the folder in Visual Studio Code.
-
-3. Open outputs/index.html in a browser.
-
-There are currently no package dependencies, environment variables, API keys, or build commands.
-
----
-
-## Project structure
-
-~~~text
-noit/
-├── outputs/
-│   └── index.html       # Interactive landing page prototype
-├── .gitignore           # Local, secret, and dependency exclusions
-└── README.md            # Product narrative and build plan
-~~~
-
----
-
-## Roadmap
-
-### Phase 1: validate the product
-
-- Test the landing page and concept with target users.
-- Decide the first launch market, target audience, and initial product categories.
-- Define an evidence and scoring methodology with qualified review.
-
-### Phase 2: build the trusted catalog
-
-- Add a small set of manually verified products.
-- Store sources, label images, market, formula versions, and verification dates.
-- Build ingredient normalization and source linked notes.
-
-### Phase 3: build the MVP
-
-- Product name search
-- Paste ingredient list analysis
-- Two product comparison
-- Incorrect formula reporting and an internal review queue
-
-### Phase 4: prepare for mobile
-
-- Publish a stable API.
-- Add barcode lookup and product submission flows.
-- Build a mobile app that uses the same catalog and scoring engine.
-
-
----
-
-## License
-
-No license has been selected yet.

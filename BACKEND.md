@@ -1,30 +1,24 @@
-# Noit backend
+# Noit backend and ingredient research
 
-Noit includes a Node.js server that serves the existing frontend and provides an ingredient checker and a free source lookup. Node 20 or newer is required.
+Noit runs on Node.js 20 or newer. Run `npm start` and open `http://localhost:3000`.
 
-## Run locally
+## Source-grounded ingredient answers
 
-```sh
-npm start
-```
+The ingredient checker and guide send one selected ingredient name to the backend. It searches NCBI PubMed for research abstracts mentioning the exact name and skin-related terms, then fetches and checks up to two matching abstracts. When a model is configured, those abstracts and the selected name are sent to the model, which is instructed to use only the provided evidence and cite the supplied articles. The response includes direct PubMed links. Noit does not use the hardcoded ingredient-answer file for this lookup.
 
-Open `http://localhost:3000`. Both the ingredient checker and the source lookup work without a key. No paid AI API is used. An optional locally installed Ollama model can produce a source-grounded explanation: start Ollama on the same machine, install a model, and set `OLLAMA_MODEL` to its name before starting Noit. If no model is configured or available, Noit offers a link to the chemical record without showing its technical description as skincare advice. Running a model requires adequate computing resources.
+Noit uses OpenRouter's **nvidia/nemotron-3-super-120b-a12b:free** model variant. The code specifies this free variant explicitly and has no paid-model fallback. OpenRouter's free usage is rate-limited; availability and terms can change. A separate free OpenRouter account and API key are needed to enable model answers. To set it up:
 
-## Deploy on Render
+1. Create an OpenRouter account and remain on its Free plan. Review the free model's provider terms and privacy policy.
+2. Create an API key. In the Render web service, add an environment variable named `OPENROUTER_API_KEY` with that key as its value. Save it as a secret; do not put the key in GitHub or send it through chat.
+3. Redeploy and test a lookup. No payment method or paid plan is needed for the free model variant. If the model becomes unavailable or the free quota is exhausted, Noit shows the research links rather than switching to a paid model.
 
-The existing Render static site cannot run the Node server. Create a **Web Service** from the same GitHub repository, with root directory at the repository root, build command `npm install`, and start command `npm start`. Choose Render's free instance if available; check its current limits and pricing before creating it. Render supplies `PORT`. Open the new Web Service URL; the existing static site will continue to be separate until you switch your domain or link. Do not use a static site to host the API. The free service can return PubChem descriptions without a local model; it is not assumed to have the resources to run Ollama.
+Without a key, Noit can search for research but cannot generate an AI answer. The free variant and OpenRouter's free plan limits are documented at https://openrouter.ai/nvidia/nemotron-3-super-120b-a12b:free and https://openrouter.ai/collections/free-models. Keeping an account on a free plan is a user account setting; Noit cannot control changes made to it.
 
-## How the lookup works
+The model receives only the selected ingredient name and retrieved abstracts, not the full pasted ingredient list or skin profile. The selected name is also sent to NCBI. The provider may log or retain submitted information, so users should enter ingredient names, not personal information. The user interface discloses these lookups.
 
-The ingredient guide first searches Noit’s curated cards. If no card matches, the visitor can look up one ingredient by name. The server first checks a small, source-linked collection of plain-language skincare explanations, including retinal. For other names it uses PubChem’s public compound API to find a chemical record, while making clear that Noit has no skincare explanation for that ingredient yet. If an Ollama model is configured and running on the same machine, Noit sends the source description to it for an optional generated explanation. PubChem mainly supplies chemical information, so many records cannot answer questions about skincare benefits, safety, or a finished formula. Ingredient names can be ambiguous, and generated text still needs review.
-
-The lookup is unavailable when PubChem is unavailable or has no suitable description. The checker uses a small curated set of notes and shows unrecognised ingredients separately; it does not diagnose safety or suitability. Ingredient-list requests are processed in memory and not deliberately saved by this application; server infrastructure may maintain its own operational logs. Lookup requests send the ingredient name to PubChem. The API includes basic same-origin checks and a per-process rate limit, which are not a substitute for production authentication, durable rate limiting and monitoring.
+Abstracts can be incomplete, irrelevant to the product, or unavailable; the matching check is not expert review. AI responses may be incorrect even with citations. Noit avoids generating an answer when no matching source is found. The experimental score still uses its separate, limited ingredient rules; the research answer does not change the score or establish safety, effectiveness or personal suitability. The checker processes pasted lists in memory and does not deliberately save them; infrastructure may keep operational logs.
 
 ## Tests
 
-```sh
-npm test
-```
-
-Tests mock external services, so they do not prove PubChem, Ollama or a deployment is working.
+Run `npm test`. Tests mock NCBI and the model provider; a real key is required to verify live AI inference. The free Render instance may spin down after inactivity.
 

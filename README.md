@@ -25,7 +25,7 @@ Selected ingredient → PubMed search → matching abstracts
 
 The lookup searches by ingredient name and skin-related terms. If it finds no matching abstracts, it says so rather than generating an unsupported explanation. AI output may still be wrong, and studies on an ingredient do not automatically establish how a finished product will perform.
 
-Noit uses the open-weight **Nemotron 3 Super free variant** through OpenRouter. The application requests only that free variant and does not fall back to a paid model. Free usage is rate-limited and availability may change. Without an API key, Noit can show matching research links but cannot produce an AI explanation.
+Noit uses the open-weight **Nemotron 3.5 Lightning free variant** through OpenRouter, with Nemotron 3.5 Super VL's free variant as a fallback. The application requests only those free variants and does not fall back to a paid model. Free usage is rate-limited and availability may change. Without an API key, Noit can show matching research links but cannot produce an AI explanation.
 
 The selected ingredient name goes to NCBI; when the model is enabled, the selected name and retrieved abstracts also go to OpenRouter and its model provider. The full pasted list and skin profile are not sent to the model. Pasted lists are processed in memory; hosting providers may retain operational logs.
 
@@ -39,7 +39,7 @@ npm start
 
 Open `http://localhost:3000`. The server serves the frontend and APIs. The research lookup needs network access; a model API key is optional.
 
-To enable AI answers, create an [OpenRouter](https://openrouter.ai/) account on its Free plan, review the [free model’s terms](https://openrouter.ai/nvidia/nemotron-3-super-120b-a12b:free), and set `OPENROUTER_API_KEY` as a server environment variable before starting Noit. On Render, add it in the web service’s Environment settings. Keep the key out of GitHub and chat.
+To enable AI answers, create an [OpenRouter](https://openrouter.ai/) account on its Free plan, review the [free model’s terms](https://openrouter.ai/nvidia/nemotron-3.5-lightning:free), and set `OPENROUTER_API_KEY` as a server environment variable before starting Noit. On Render, add it in the web service’s Environment settings. Keep the key out of GitHub and chat.
 
 The code selects a free model only; the account's billing settings remain under the account owner's control. Free-tier request limits apply. See [BACKEND.md](BACKEND.md) for details.
 

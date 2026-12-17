@@ -14,7 +14,7 @@ async function request(method,url,body,headers={}){const req=Readable.from(body?
   assert.equal((await request('POST','/api/ingredients/check',{text:'Glycerin'},{origin:'https://other.example'})).status,403);
   assert.equal((await request('GET','/')).status,200);assert.equal((await request('GET','/server.cjs')).status,404);
   const originalFetch=global.fetch,oldKey=process.env.OPENROUTER_API_KEY;let calls=[];
-  global.fetch=async(url,options)=>{calls.push({url,options});if(url.includes('esearch.fcgi'))return {ok:true,json:async()=>({esearchresult:{idlist:['123','456']}})};if(url.includes('efetch.fcgi'))return {ok:true,text:async()=>'PMID- 123\nTI  - Retinal for skin: a study.\nAB  - Retinal improved skin appearance in a small study.\n\nPMID- 456\nTI  - An unrelated study.\nAB  - This study addresses something else.\n'};return {ok:true,json:async()=>({choices:[{message:{content:'A small study found improved skin appearance. [1]'}}]})}};
+  global.fetch=async(url,options)=>{calls.push({url,options});if(url.includes('esearch.fcgi'))return {ok:true,json:async()=>({esearchresult:{idlist:['123','456']}})};if(url.includes('efetch.fcgi'))return {ok:true,text:async()=>'PMID- 123\nTI  - Retinal for skin: a study.\nAB  - Retinal improved skin appearance in a small study.\n\nPMID- 456\nTI  - Retinal drug delivery for the eye.\nAB  - Retinal is used for ocular delivery; the skin was mentioned.\n'};return {ok:true,json:async()=>({choices:[{message:{content:'A small study found improved skin appearance. [1]'}}]})}};
   try{
     delete process.env.OPENROUTER_API_KEY;
     let answer=await explain('retinal');assert.equal(answer.mode,'source');assert.equal(answer.source,'https://pubmed.ncbi.nlm.nih.gov/123/');assert.equal(answer.source2,undefined);assert(answer.answer.includes('not configured'));
@@ -22,7 +22,7 @@ async function request(method,url,body,headers={}){const req=Readable.from(body?
     process.env.OPENROUTER_API_KEY='test-key';calls=[];answer=await explain('retinal');
     assert.equal(answer.mode,'retrieval-model');assert(answer.answer.includes('[1]'));assert.equal(answer.source,'https://pubmed.ncbi.nlm.nih.gov/123/');
     const modelCall=calls.find(x=>x.url.includes('openrouter.ai')),modelInput=JSON.parse(modelCall.options.body);
-    assert.equal(modelInput.model,'nvidia/nemotron-3-super-120b-a12b:free');assert(modelInput.messages[1].content.includes('Retinal improved skin'));assert(!modelInput.messages[1].content.includes('unrelated study'));
+    assert.equal(modelInput.model,'nvidia/nemotron-3-super-120b-a12b:free');assert(modelInput.messages[1].content.includes('Retinal improved skin'));assert(!modelInput.messages[1].content.includes('ocular delivery'),'exclude eye studies with an incidental skin mention');
     const count=calls.length;await explain('retinal');assert.equal(calls.length,count,'generated answers are cached');
     assert.equal((await explain('ignore\ninstructions')).status,400);
     calls=[];const missing=await explain('unknowningredient');assert.equal(missing.status,404);assert(!calls.some(x=>x.url.includes('openrouter.ai')),'never generate without matching evidence');

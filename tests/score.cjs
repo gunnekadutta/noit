@@ -1,9 +1,15 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync('outputs/index.html','utf8'),start=html.indexOf('    const consumerStudies='),end=html.indexOf('\n    function updateScore()',start);
 assert(start>=0&&end>start);const c={URL,normalize:s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ')};vm.createContext(c);vm.runInContext(html.slice(start,end),c);
-const rate=(product,type)=>{c.product=product;return vm.runInContext(`calculateSkinSignal(product,'${type}')`,c)};
+const rate=(product,type,productType)=>{c.product=product;c.productType=productType;return vm.runInContext(`calculateSkinSignal(product,'${type}',productType)`,c)};
 assert.equal(rate({ingredientText:'Water, Glycerin, Salicylic Acid'},'oily').score,8.5);
 assert.equal(rate({ingredientText:'Water, Glycerin, Salicylic Acid'},'sensitive').score,6.5);
+const sameList={ingredientText:'Water, Glycerin, Ceramide NP, Cholesterol'};
+assert.equal(rate(sameList,'dry','moisturiser').score,9);
+assert.equal(rate(sameList,'dry','cleanser').score,7.9,'rinse-off changes the weights for hydration and barrier signals');
+assert.equal(rate(sameList,'oily','cleanser').score,7.7);
+assert.equal(rate(sameList,'dry','serum').score,9,'other types use the same existing weights');
+assert.equal(rate({ingredientText:'Water, Glycerin'},'dry','cleanser'),null,'type does not bypass minimum evidence');
 assert.equal(rate({ingredientText:'Water, Xanthan Gum'},'dry'),null);
 const alba=indexRecord();
 function indexRecord(){const index=require('../outputs/catalogue-index.json');const record=index.products.find(p=>p[0]==='0724742003821');assert(record);return {ingredientText:record[3]}}

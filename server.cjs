@@ -24,7 +24,10 @@ async function retrieveResearch(name){
   const result=await ncbiFetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?'+params);if(!result.ok)throw Error('Research records unavailable');
   const clean=value=>String(value).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const needle=' '+clean(name)+' ';
-  return parseMedline(await result.text()).filter(record=>(' '+clean(record.TI+' '+record.AB)+' ').includes(needle)).slice(0,2).map(record=>({title:record.TI.slice(0,300),abstract:record.AB.slice(0,2500),url:'https://pubmed.ncbi.nlm.nih.gov/'+record.PMID+'/'}))
+  // Require an explicit skin or hair topic in the title to reduce ambiguous matches,
+  // such as ocular studies for "retinal". This favours precision over coverage.
+  const skinTitle=/\b(?:skin|cutaneous|dermat\w*|cosmet\w*|topical|epiderm\w*|sebaceous|acne|rosacea|melasma|photoaging|hair|scalp|wound\w*|moisturi\w*)\b/i;
+  return parseMedline(await result.text()).filter(record=>skinTitle.test(record.TI)&&(' '+clean(record.TI+' '+record.AB)+' ').includes(needle)).slice(0,2).map(record=>({title:record.TI.slice(0,300),abstract:record.AB.slice(0,2500),url:'https://pubmed.ncbi.nlm.nih.gov/'+record.PMID+'/'}))
 }
 async function explain(name){
   if(typeof name!=='string'||!/^[-a-zA-Z0-9 ()+.,/]{2,100}$/.test(name.trim()))return {status:400,error:'Enter one ingredient name (2–100 characters).'};

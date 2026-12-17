@@ -7,11 +7,11 @@ Live site: [noit-backend-1opo.onrender.com](https://noit-backend-1opo.onrender.c
 ## What it does
 
 - Search a skincare catalogue by product name or ingredient. Records include community-contributed [Open Beauty Facts](https://world.openbeautyfacts.org/) data and a selection of brand-sourced ingredient lists. Records can be incomplete, out of date or different from the product in your country.
-- Paste an ingredient list, select a product type and skin type, and view the experimental score and recognised ingredient signals.
+- Paste an ingredient list, select a product type and skin type, and view the experimental score and recognised ingredient signals. Only the cleanser selection currently changes the product-type weighting.
 - Explore an ingredient guide and request a research-based explanation of an ingredient. The backend searches PubMed and, when a model key is configured, uses retrieved abstracts to generate an answer with links to the papers.
 - Save a skin profile and ingredients to avoid in the browser. Noit can check these preferences against the available label.
 
-The product score is a **hand-built, experimental heuristic**, not a trained machine-learning model. It needs at least two recognised types of skin-related ingredient signals to give a score; fragrance can adjust a score but does not count toward that minimum. These thresholds are design choices, not clinical validation. It uses a small number of label signals and skin-type rules; it is not a measure of product safety or proven effectiveness. The research lookup does not change the score. Noit is educational and does not diagnose skin conditions or allergies. Check the ingredient list on your own packaging.
+The product score is a **hand-built, experimental heuristic**, not a trained machine-learning model. It needs at least two recognised types of skin-related ingredient signals to give a score; fragrance can adjust a score but does not count toward that minimum. These thresholds are design choices, not clinical validation. For pasted lists, cleansers use smaller weights for hydration and barrier signals because they are typically rinsed off; the other product types currently share the same weights. This is an illustrative choice, not a validated adjustment or a measure of product performance. The score uses a small number of label signals and skin-type rules; it is not a measure of product safety or proven effectiveness. The research lookup does not change the score. Noit is educational and does not diagnose skin conditions or allergies. Check the ingredient list on your own packaging.
 
 ## How the research lookup works
 

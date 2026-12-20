@@ -20,7 +20,9 @@ assert.equal(rate({ingredientText:'Water, Glycerin, Fragrance'},'sensitive'),nul
 assert.equal(rate({ingredientText:'Water, Glycerin'},'dry'),null,'one hydration category is insufficient for a score');
 assert.equal(rate({ingredientText:'Water, Glycerin, Salicylic Acid, Fragrance'},'sensitive').score,6,'fragrance adjusts a score when two other categories exist');
 const index=require('../outputs/catalogue-index.json');const record=index.products.find(p=>p[0]==='8809447251363');assert(record);const cream={ingredientText:record[3],source:'https://world.openbeautyfacts.org/product/8809447251363'};
-assert.equal(rate(cream,'combination').score,8.5);assert.equal(rate(cream,'dry').score,9);assert(!rate(cream,'dry').parts.some(x=>x.includes('study')));
+const oil=index.products.find(p=>p[0]==='0891038001004');assert(oil);assert.equal(rate({ingredientText:oil[3]},'dry').score,8,'oil-based lists recognise two distinct moisturising signals');assert.equal(rate({ingredientText:oil[3]},'sensitive').score,7.1,'fragrance is still considered for sensitive skin');
+assert.equal(rate({ingredientText:'Paraffinum Liquidum (Mineral Oil), Water, Fragrance'},'dry'),null,'two names for one oil do not count as separate groups');
+assert.equal(rate(cream,'combination').score,8.8);assert.equal(rate(cream,'dry').score,9.5);assert(!rate(cream,'dry').parts.some(x=>x.includes('study')));
 const serum={ingredientText:'Water, Glycerin, Ceramide NP, Cholesterol',source:'https://beminimalist.co/products/vitamin-c-e-ferulic-16'};assert.equal(rate(serum,'dry').score,9.5);assert(rate(serum,'dry').parts.some(x=>x.includes('study')));
 serum.source='https://example.com/';assert.equal(rate(serum,'dry').score,9);
 assert.equal(rate({id:'obf-8904391103970',ingredientText:'Water, Glycerin, Salicylic Acid'},'oily'),null,'official notice prevents a misleading score');
